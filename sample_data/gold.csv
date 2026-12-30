@@ -1,0 +1,7 @@
+week,concept,status
+1,python,assumed prerequisite
+1,tokenization,taught
+1,stemming,only mentioned
+2,bag of words,taught
+2,tf-idf,missing
+2,transformer,missing

@@ -1,0 +1,3 @@
+Objective: Apply text normalization and vectorization.
+Stemming cuts a word to its root. A stemmer can produce non-words.
+Bag of Words represents a document by word counts. BoW ignores word order.

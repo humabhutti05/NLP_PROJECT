@@ -1,0 +1,3 @@
+Task: Implement CountVectorizer on the text documents.
+Compute TF-IDF weights for the words.
+Design a BERT classifier for the documents.

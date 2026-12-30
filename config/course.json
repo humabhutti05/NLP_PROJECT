@@ -1,0 +1,13 @@
+{
+  "prerequisites": ["python"],
+  "concepts": {
+    "python": [],
+    "tokenization": ["tokenize", "tokenizer", "word_tokenize"],
+    "stemming": ["stemmer", "PorterStemmer"],
+    "lemmatization": ["lemmatize", "WordNetLemmatizer"],
+    "bag of words": ["BoW", "CountVectorizer"],
+    "tf-idf": ["tfidf", "TfidfVectorizer"],
+    "word embeddings": ["word2vec", "embeddings"],
+    "transformer": ["BERT", "transformers"]
+  }
+}

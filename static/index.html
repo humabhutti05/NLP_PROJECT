@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lecture–Lab Continuity Verifier</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: #eef2ff;
+    --ok: #059669;
+    --ok-soft: #ecfdf5;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --bad: #dc2626;
+    --bad-soft: #fef2f2;
+    --info: #2563eb;
+    --info-soft: #eff6ff;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .header-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.5px;
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .brand p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .segmented {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+  }
+
+  .segmented button {
+    border: none;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .segmented button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 8px 15px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .btn-secondary:hover { background: var(--surface-2); }
+
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  main {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+  }
+
+  .banner {
+    display: none;
+    margin-bottom: 16px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .banner.show { display: flex; }
+  .banner.error { background: var(--bad-soft); color: var(--bad); border-color: #fecaca; }
+  .banner.success { background: var(--ok-soft); color: var(--ok); border-color: #a7f3d0; }
+  .banner.info { background: var(--info-soft); color: var(--info); border-color: #bfdbfe; }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .kpi .label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .kpi .val {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    line-height: 1.1;
+  }
+
+  .kpi .sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .kpi.good .val { color: var(--ok); }
+  .kpi.warn .val { color: var(--warn); }
+  .kpi.bad .val { color: var(--bad); }
+  .kpi.accent .val { color: var(--accent); }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+    overflow-x: auto;
+    padding-bottom: 1px;
+  }
+
+  .tab {
+    border: none;
+    background: transparent;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .tab .count {
+    margin-left: 5px;
+    font-size: 11px;
+    background: var(--bg);
+    color: var(--muted);
+    padding: 1px 6px;
+    border-radius: 99px;
+  }
+  .tab.active .count { background: var(--accent-soft); color: var(--accent); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .card h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .card .desc {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  input[type="search"], input[type="text"], select {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+  }
+  input[type="search"]:focus, input[type="text"]:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    text-align: left;
+    padding: 9px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--muted);
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafbff; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-ok { background: var(--ok-soft); color: var(--ok); }
+  .badge-warn { background: var(--warn-soft); color: var(--warn); }
+  .badge-bad { background: var(--bad-soft); color: var(--bad); }
+  .badge-info { background: var(--info-soft); color: var(--info); }
+  .badge-muted { background: var(--bg); color: var(--muted); }
+
+  .sim-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sim-bar {
+    width: 140px;
+    height: 8px;
+    background: var(--bg);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .sim-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--ok);
+  }
+  .sim-bar.warn > span { background: var(--warn); }
+
+  .eval-row {
+    margin-bottom: 14px;
+  }
+  .eval-row:last-child { margin-bottom: 0; }
+  .eval-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .eval-bars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .metric-pill {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .metric-pill .m-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .metric-pill .m-val { font-size: 18px; font-weight: 700; }
+  .metric-track {
+    height: 5px;
+    border-radius: 99px;
+    background: var(--border);
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .metric-track > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+  }
+  .metric-track.base > span { background: #94a3b8; }
+
+  .recap-view {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+  }
+  .recap-view h1 { margin: 0 0 6px; font-size: 20px; }
+  .recap-view h2 { margin: 18px 0 6px; font-size: 15px; color: var(--accent); }
+  .recap-view p { margin: 4px 0; font-size: 13.5px; }
+  .recap-view ul { margin: 6px 0 0; padding-left: 20px; }
+  .recap-view li { font-size: 13.5px; margin-bottom: 4px; }
+  .recap-view em { color: var(--muted); font-size: 12.5px; }
+
+  .steps-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .step-box {
+    background: var(--accent-soft);
+    border: 1px solid #c7d2fe;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+  }
+  .step-box strong {
+    display: block;
+    color: var(--accent);
+    font-size: 13px;
+    margin-bottom: 3px;
+  }
+  .inline-status {
+    display: none;
+    margin: 0 0 14px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+  }
+  .inline-status.show { display: block; }
+  .inline-status.error { background: var(--bad-soft); color: var(--bad); border-color: #fecaca; }
+  .inline-status.warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
+  .inline-status.info { background: var(--info-soft); color: var(--info); border-color: #bfdbfe; }
+  .inline-status.success { background: var(--ok-soft); color: var(--ok); border-color: #a7f3d0; }
+
+  .file-chip-week {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .file-chip select {
+    padding: 2px 6px;
+    font-size: 11.5px;
+    border-radius: 6px;
+  }
+  .chip-hint {
+    font-size: 11px;
+    color: var(--warn);
+    margin: 2px 0 0 4px;
+    text-align: left;
+  }
+
+  .banner.warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
+
+  .drop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    text-align: center;
+    background: var(--surface-2);
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .dropzone h3 { margin: 0 0 4px; font-size: 14px; }
+  .dropzone p { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+  .file-list {
+    margin-top: 10px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .file-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .file-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .file-chip button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0 2px;
+  }
+  .file-chip button:hover { color: var(--bad); }
+
+  .config-row {
+    display: grid;
+    grid-template-columns: 200px 1fr auto;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  @media (max-width: 700px) {
+    .config-row { grid-template-columns: 1fr; }
+  }
+
+  .matrix-scroll { overflow-x: auto; }
+  .matrix-cell { text-align: center; }
+
+  .empty {
+    text-align: center;
+    padding: 30px;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .muted { color: var(--muted); }
+  .text-right { text-align: right; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo">LL</div>
+      <div>
+        <h1>Lecture–Lab Continuity Verifier</h1>
+        <p id="modeSubtitle">Bloom-Aware Alignment Dashboard</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="segmented" role="group" aria-label="Data source">
+        <button id="modeSampleBtn" class="active" type="button">Sample Data</button>
+        <button id="modeCustomBtn" type="button">Upload Files</button>
+      </div>
+      <button id="runBtn" class="btn btn-primary" type="button">
+        <span>Run Verifier</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="banner" class="banner" role="status">
+    <span id="bannerText"></span>
+    <button class="btn btn-secondary btn-sm" type="button" onclick="hideBanner()">Dismiss</button>
+  </div>
+
+  <section class="kpis" id="kpiRow">
+    <div class="kpi"><div class="label">Concept Checks</div><div class="val" id="kpiTotal">—</div><div class="sub" id="kpiDocs">—</div></div>
+    <div class="kpi good"><div class="label">Coverage Rate</div><div class="val" id="kpiCov">—</div><div class="sub" id="kpiTaught">—</div></div>
+    <div class="kpi warn"><div class="label">Concept Gaps</div><div class="val" id="kpiGaps">—</div><div class="sub" id="kpiGapBreak">—</div></div>
+    <div class="kpi bad"><div class="label">Bloom Gaps</div><div class="val" id="kpiBloom">—</div><div class="sub">lab &gt; lecture + 1</div></div>
+    <div class="kpi accent"><div class="label">System F1 Score</div><div class="val" id="kpiF1">—</div><div class="sub" id="kpiF1Sub">vs keyword baseline</div></div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="alignment">Alignment <span class="count" id="cntAlign">0</span></button>
+    <button class="tab" data-tab="course">Course Check <span class="count" id="cntCourse">0</span></button>
+    <button class="tab" data-tab="bloom">Bloom Levels <span class="count" id="cntBloom">0</span></button>
+    <button class="tab" data-tab="submissions">Submissions <span class="count" id="cntSubs">0</span></button>
+    <button class="tab" data-tab="recap">Recap Sheet</button>
+    <button class="tab" data-tab="files">Files &amp; Upload</button>
+    <button class="tab" data-tab="config">Course Config</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section class="panel active" id="panel-overview">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Bloom Level Comparison</h2>
+            <p class="desc">Lecture objectives vs lab tasks (1 Remember → 6 Create). Flagged when lab − lecture &gt; 1.</p>
+          </div>
+        </div>
+        <div id="bloomChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Evaluation vs Keyword Baseline</h2>
+            <p class="desc">Gap detection against <span class="mono">sample_data/gold.csv</span></p>
+          </div>
+        </div>
+        <div id="evalBox"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Week-by-Week Concept Matrix</h2>
+          <p class="desc">Shows each lab concept's teaching status at the week it is assessed.</p>
+        </div>
+      </div>
+      <div id="matrixBox" class="matrix-scroll"></div>
+    </div>
+  </section>
+
+  <!-- ALIGNMENT -->
+  <section class="panel" id="panel-alignment">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Lab–Lecture Concept Alignment</h2>
+          <p class="desc">Every concept detected in lab manuals compared against lectures up to that week.</p>
+        </div>
+        <div class="toolbar">
+          <input type="search" id="alignSearch" placeholder="Filter concept or file…" />
+          <select id="alignFilter">
+            <option value="">All statuses</option>
+            <option value="taught">taught</option>
+            <option value="assumed prerequisite">assumed prerequisite</option>
+            <option value="only mentioned">only mentioned</option>
+            <option value="missing">missing</option>
+          </select>
+          <a class="btn btn-secondary btn-sm" href="/api/download/alignment.csv">Download CSV</a>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Week</th>
+              <th>Lab File</th>
+              <th>Concept</th>
+              <th>Status</th>
+              <th>Taught Later In</th>
+            </tr>
+          </thead>
+          <tbody id="alignTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- COURSE CHECK -->
+  <section class="panel" id="panel-course">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Course Relevance Check (TF-IDF Cosine Similarity)</h2>
+          <p class="desc">Max cosine similarity of each lab/submission against lectures. Threshold: <span class="mono">0.08</span>.</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" href="/api/download/course_check.csv">Download CSV</a>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Max Similarity</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="courseTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- BLOOM -->
+  <section class="panel" id="panel-bloom">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Bloom's Taxonomy Alignment</h2>
+          <p class="desc">Compares highest verb level in lecture <span class="mono">Objective:</span> lines against lab task verbs.</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" href="/api/download/bloom.csv">Download CSV</a>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Week</th>
+              <th>Lecture Level</th>
+              <th>Lab Level</th>
+              <th>Delta</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody id="bloomTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBMISSIONS -->
+  <section class="panel" id="panel-submissions">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Student Submissions (Anonymized)</h2>
+          <p class="desc">Flags only — no marks are deducted. Filenames are SHA-256 hashed (<span class="mono">S-xxxxxx</span>).</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" href="/api/download/submissions.csv">Download CSV</a>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Week</th>
+              <th>Not Yet Taught</th>
+              <th>Week Concepts Used</th>
+            </tr>
+          </thead>
+          <tbody id="subsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECAP -->
+  <section class="panel" id="panel-recap">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Prerequisite Recap Sheet</h2>
+          <p class="desc">Auto-compiled draft using sentences extracted directly from your lectures.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-secondary btn-sm" type="button" id="copyRecapBtn">Copy Markdown</button>
+          <a class="btn btn-secondary btn-sm" href="/api/download/recap_sheet.md">Download .md</a>
+        </div>
+      </div>
+      <div class="recap-view" id="recapBox"></div>
+    </div>
+  </section>
+
+  <!-- FILES & UPLOAD -->
+  <section class="panel" id="panel-files">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Upload Your Own Course Files</h2>
+          <p class="desc">Any filename works now — pick the <strong>Week</strong> next to each uploaded file. Supported: <span class="mono">.txt .md .py .ipynb .pdf .docx .pptx</span>.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-secondary btn-sm" type="button" id="clearUploadsBtn">Clear Uploads</button>
+          <button class="btn btn-primary btn-sm" type="button" id="runCustomBtn">Verify Uploaded Files</button>
+        </div>
+      </div>
+
+      <div class="steps-strip">
+        <div class="step-box">
+          <strong>1. Lectures (Required)</strong>
+          Upload class slides or notes — what the <b>teacher taught</b> (e.g. Week 1 slides, PDF notes).
+        </div>
+        <div class="step-box">
+          <strong>2. Labs (Required)</strong>
+          Upload the lab manual or tasks — what <b>students must solve</b> (e.g. <span class="mono">NLP-LAB04.pdf</span>).
+        </div>
+        <div class="step-box">
+          <strong>3. Submissions (Optional)</strong>
+          Upload a student's code/report to flag concepts they used before they were taught.
+        </div>
+      </div>
+
+      <div id="uploadStatus" class="inline-status" role="alert"></div>
+
+      <div class="drop-grid">
+        <div class="dropzone" data-bucket="lectures">
+          <h3>1. Lectures</h3>
+          <p>Class slides / notes (taught material)</p>
+          <input type="file" multiple accept=".txt,.md,.py,.ipynb,.pdf,.docx,.pptx" hidden />
+          <div class="file-list" id="uploadList-lectures"></div>
+        </div>
+        <div class="dropzone" data-bucket="labs">
+          <h3>2. Labs</h3>
+          <p>Lab manual / assignment tasks</p>
+          <input type="file" multiple accept=".txt,.md,.py,.ipynb,.pdf,.docx,.pptx" hidden />
+          <div class="file-list" id="uploadList-labs"></div>
+        </div>
+        <div class="dropzone" data-bucket="submissions">
+          <h3>3. Submissions (optional)</h3>
+          <p>Student code or report</p>
+          <input type="file" multiple accept=".txt,.md,.py,.ipynb,.pdf,.docx,.pptx" hidden />
+          <div class="file-list" id="uploadList-submissions"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Bundled Sample Dataset (<span class="mono">sample_data/</span>)</h2>
+          <p class="desc">Small synthetic dataset included for testing the pipeline.</p>
+        </div>
+      </div>
+      <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <div>
+          <strong style="font-size:13px">Lectures</strong>
+          <div class="file-list" id="sampleList-lectures"></div>
+        </div>
+        <div>
+          <strong style="font-size:13px">Labs</strong>
+          <div class="file-list" id="sampleList-labs"></div>
+        </div>
+        <div>
+          <strong style="font-size:13px">Submissions</strong>
+          <div class="file-list" id="sampleList-submissions"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIG -->
+  <section class="panel" id="panel-config">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Course Concept Configuration (<span class="mono">config/course.json</span>)</h2>
+          <p class="desc">Define prerequisites and concept synonyms used by the indexer and alignment checks.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-secondary btn-sm" type="button" id="addConceptBtn">+ Add Concept</button>
+          <button class="btn btn-primary btn-sm" type="button" id="saveConfigBtn">Save to course.json</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <label style="display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;">
+          Assumed Prerequisites <span class="muted" style="font-weight:400">(comma-separated concept names)</span>
+        </label>
+        <input type="text" id="prereqInput" style="width:100%" placeholder="python" />
+      </div>
+
+      <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;">Concepts &amp; Synonyms</div>
+      <div id="conceptEditor"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const BLOOM_NAMES = {
+    0: "Unknown", 1: "Remember", 2: "Understand",
+    3: "Apply", 4: "Analyze", 5: "Evaluate", 6: "Create"
+  };
+
+  const state = {
+    mode: "sample",
+    latest: null,
+    config: { prerequisites: [], concepts: {} },
+    uploads: { lectures: [], labs: [], submissions: [] },
+    sampleFiles: { lectures: [], labs: [], submissions: [] },
+  };
+
+  function esc(str) {
+    return String(str ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  function showBanner(msg, type = "info") {
+    const el = document.getElementById("banner");
+    el.className = `banner show ${type}`;
+    document.getElementById("bannerText").textContent = msg;
+    if (type === "error" || type === "warn") {
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+  function hideBanner() {
+    document.getElementById("banner").className = "banner";
+  }
+
+  function showUploadStatus(msg, type = "info") {
+    const el = document.getElementById("uploadStatus");
+    if (!el) return;
+    if (!msg) {
+      el.className = "inline-status";
+      el.textContent = "";
+      return;
+    }
+    el.className = `inline-status show ${type}`;
+    el.textContent = msg;
+  }
+
+  function detectWeek(name) {
+    const patterns = [
+      /\b(?:week|wk)[ _-]?(\d+)\b/i,
+      /(?:week|wk)[ _-]?(\d+)/i,
+      /(?:lecture|lec|lab|module|unit|chapter|ch|session|class|assignment)[ _-]?(\d+)/i,
+    ];
+    for (const pat of patterns) {
+      const m = name.match(pat);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n >= 1 && n <= 52) return { week: n, detected: true };
+      }
+    }
+    return { week: 1, detected: false };
+  }
+
+  function weekOptionsHtml(selected) {
+    let out = "";
+    for (let w = 1; w <= 20; w++) {
+      out += `<option value="${w}"${w === selected ? " selected" : ""}>Week ${w}</option>`;
+    }
+    return out;
+  }
+
+  function statusBadge(s) {
+    if (s === "taught") return `<span class="badge badge-ok">taught</span>`;
+    if (s === "assumed prerequisite") return `<span class="badge badge-info">assumed prerequisite</span>`;
+    if (s === "only mentioned") return `<span class="badge badge-warn">only mentioned</span>`;
+    if (s === "missing") return `<span class="badge badge-bad">missing</span>`;
+    return `<span class="badge badge-muted">${esc(s)}</span>`;
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    document.getElementById("modeSampleBtn").classList.toggle("active", mode === "sample");
+    document.getElementById("modeCustomBtn").classList.toggle("active", mode === "custom");
+    document.getElementById("modeSubtitle").textContent =
+      mode === "sample"
+        ? "Bloom-Aware Alignment Dashboard · Sample Data"
+        : "Bloom-Aware Alignment Dashboard · Uploaded Files";
+    if (mode === "custom") {
+      activateTab("files");
+    }
+  }
+
+  function activateTab(name) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `panel-${name}`));
+  }
+
+  function renderAll() {
+    const d = state.latest;
+    if (!d) return;
+    const s = d.summary;
+    const r = d.reports;
+
+    document.getElementById("kpiTotal").textContent = s.total_checks;
+    document.getElementById("kpiDocs").textContent = `${s.lecture_count} lec · ${s.lab_count} lab · ${s.submission_count} sub`;
+    document.getElementById("kpiCov").textContent = `${s.coverage_pct}%`;
+    document.getElementById("kpiTaught").textContent = `${s.taught} taught · ${s.prerequisites} prereq`;
+    document.getElementById("kpiGaps").textContent = s.gaps;
+    document.getElementById("kpiGapBreak").textContent = `${s.missing} missing · ${s.only_mentioned} mentioned`;
+    document.getElementById("kpiBloom").textContent = s.bloom_gaps;
+
+    if (d.evaluation && d.evaluation.metrics) {
+      const base = d.evaluation.metrics.find(m => m.model === "keyword baseline");
+      const sys = d.evaluation.metrics.find(m => m.model === "system");
+      document.getElementById("kpiF1").textContent = sys ? sys.f1.toFixed(2) : "—";
+      document.getElementById("kpiF1Sub").textContent = base ? `baseline F1: ${base.f1.toFixed(2)}` : "vs keyword baseline";
+    } else {
+      document.getElementById("kpiF1").textContent = "—";
+      document.getElementById("kpiF1Sub").textContent = "sample gold.csv only";
+    }
+
+    document.getElementById("cntAlign").textContent = r.alignment.length;
+    document.getElementById("cntCourse").textContent = r.course_check.length;
+    document.getElementById("cntBloom").textContent = r.bloom.length;
+    document.getElementById("cntSubs").textContent = r.submissions.length;
+
+    renderBloomChart(r.bloom);
+    renderEvalBox(d.evaluation);
+    renderMatrix(r.alignment);
+    renderAlignmentTable();
+    renderCourseTable(r.course_check);
+    renderBloomTable(r.bloom);
+    renderSubmissionsTable(r.submissions);
+    renderRecap(d.recap_sheet);
+  }
+
+  function renderBloomChart(rows) {
+    const el = document.getElementById("bloomChart");
+    if (!rows.length) {
+      el.innerHTML = `<div class="empty">No Bloom data available.</div>`;
+      return;
+    }
+    const w = 480, h = 220, padL = 42, padR = 16, padT = 20, padB = 34;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const groupW = plotW / rows.length;
+    const barW = Math.min(34, groupW * 0.28);
+
+    let grid = "";
+    for (let lv = 0; lv <= 6; lv++) {
+      const y = padT + plotH - (lv / 6) * plotH;
+      grid += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="${lv === 0 ? "" : "3,3"}" />`;
+      grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${lv}</text>`;
+    }
+
+    let bars = "";
+    rows.forEach((r, i) => {
+      const cx = padL + i * groupW + groupW / 2;
+      const lecH = (r.lecture_level / 6) * plotH;
+      const labH = (r.lab_level / 6) * plotH;
+      const labColor = r.result === "GAP" ? "#dc2626" : "#059669";
+      bars += `<rect x="${cx - barW - 3}" y="${padT + plotH - lecH}" width="${barW}" height="${lecH}" rx="4" fill="#6366f1">
+        <title>Week ${r.week} Lecture: ${r.lecture_level} (${BLOOM_NAMES[r.lecture_level] || ""})</title></rect>`;
+      bars += `<text x="${cx - barW / 2 - 3}" y="${padT + plotH - lecH - 5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4f46e5">${r.lecture_level}</text>`;
+      bars += `<rect x="${cx + 3}" y="${padT + plotH - labH}" width="${barW}" height="${labH}" rx="4" fill="${labColor}">
+        <title>Week ${r.week} Lab: ${r.lab_level} (${BLOOM_NAMES[r.lab_level] || ""}) — ${r.result}</title></rect>`;
+      bars += `<text x="${cx + barW / 2 + 3}" y="${padT + plotH - labH - 5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${labColor}">${r.lab_level}</text>`;
+      bars += `<text x="${cx}" y="${h - 12}" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Week ${r.week}</text>`;
+    });
+
+    el.innerHTML = `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">
+        ${grid}${bars}
+      </svg>
+      <div style="display:flex;gap:16px;justify-content:center;font-size:12px;color:#64748b;margin-top:4px">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#6366f1;margin-right:5px"></span>Lecture Objective</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#059669;margin-right:5px"></span>Lab Task (OK)</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#dc2626;margin-right:5px"></span>Lab Task (GAP)</span>
+      </div>`;
+  }
+
+  function renderEvalBox(ev) {
+    const el = document.getElementById("evalBox");
+    if (!ev || !ev.metrics) {
+      el.innerHTML = `<div class="empty">Evaluation compares against <span class="mono">sample_data/gold.csv</span>. Switch to Sample Data to view benchmark scores.</div>`;
+      return;
+    }
+    el.innerHTML = ev.metrics.map(m => {
+      const isBase = m.model.includes("baseline");
+      return `
+        <div class="eval-row">
+          <div class="eval-head">
+            <span>${esc(m.model)}</span>
+            <span class="badge ${isBase ? "badge-muted" : "badge-ok"}">F1 ${m.f1.toFixed(2)}</span>
+          </div>
+          <div class="eval-bars">
+            ${["precision", "recall", "f1"].map(k => `
+              <div class="metric-pill">
+                <div class="m-label">${k}</div>
+                <div class="m-val">${m[k].toFixed(2)}</div>
+                <div class="metric-track ${isBase ? "base" : ""}">
+                  <span style="width:${Math.round(m[k] * 100)}%"></span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>`;
+    }).join("") + `<p class="muted" style="font-size:11.5px;margin:10px 0 0">Evaluated on ${ev.gold_count} labeled week–concept pairs.</p>`;
+  }
+
+  function renderMatrix(rows) {
+    const el = document.getElementById("matrixBox");
+    if (!rows.length) {
+      el.innerHTML = `<div class="empty">No concepts found in labs.</div>`;
+      return;
+    }
+    const weeks = [...new Set(rows.map(r => r.week))].sort((a, b) => a - b);
+    const concepts = [...new Set(rows.map(r => r.concept))];
+    const map = {};
+    rows.forEach(r => { map[`${r.week}|${r.concept}`] = r.status; });
+
+    const head = `<tr><th>Concept</th>${weeks.map(w => `<th style="text-align:center">Week ${w}</th>`).join("")}</tr>`;
+    const body = concepts.map(c => `<tr>
+      <td><strong>${esc(c)}</strong></td>
+      ${weeks.map(w => {
+        const s = map[`${w}|${c}`];
+        return `<td class="matrix-cell">${s ? statusBadge(s) : `<span class="muted">—</span>`}</td>`;
+      }).join("")}
+    </tr>`).join("");
+    el.innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  }
+
+  function renderAlignmentTable() {
+    const tbody = document.getElementById("alignTbody");
+    if (!state.latest) return;
+    const q = document.getElementById("alignSearch").value.trim().toLowerCase();
+    const f = document.getElementById("alignFilter").value;
+    const rows = state.latest.reports.alignment.filter(r => {
+      if (f && r.status !== f) return false;
+      if (q && !(r.concept.toLowerCase().includes(q) || r.file.toLowerCase().includes(q))) return false;
+      return true;
+    });
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty">No matching rows.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `<tr>
+      <td>Week ${esc(r.week)}</td>
+      <td class="mono">${esc(r.file)}</td>
+      <td><strong>${esc(r.concept)}</strong></td>
+      <td>${statusBadge(r.status)}</td>
+      <td>${r.taught_later_in_week ? `<span class="badge badge-muted">Week ${esc(r.taught_later_in_week)}</span>` : `<span class="muted">—</span>`}</td>
+    </tr>`).join("");
+  }
+
+  function renderCourseTable(rows) {
+    const tbody = document.getElementById("courseTbody");
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="3" class="empty">No documents checked.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const ok = !String(r.verdict).includes("REVIEW");
+      const pct = Math.min(100, Math.round(Number(r.similarity) * 100 / 0.5));
+      return `<tr>
+        <td class="mono">${esc(r.file)}</td>
+        <td>
+          <div class="sim-bar-wrap">
+            <div class="sim-bar ${ok ? "" : "warn"}"><span style="width:${pct}%"></span></div>
+            <span class="mono">${Number(r.similarity).toFixed(3)}</span>
+          </div>
+        </td>
+        <td><span class="badge ${ok ? "badge-ok" : "badge-warn"}">${esc(r.verdict)}</span></td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderBloomTable(rows) {
+    const tbody = document.getElementById("bloomTbody");
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty">No Bloom checks available.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const diff = r.lab_level - r.lecture_level;
+      const cls = r.result === "GAP" ? "badge-bad" : (r.result === "ok" ? "badge-ok" : "badge-muted");
+      return `<tr>
+        <td><strong>Week ${esc(r.week)}</strong></td>
+        <td>${esc(r.lecture_level)} <span class="muted">(${esc(BLOOM_NAMES[r.lecture_level] || "—")})</span></td>
+        <td>${esc(r.lab_level)} <span class="muted">(${esc(BLOOM_NAMES[r.lab_level] || "—")})</span></td>
+        <td class="mono">${r.lecture_level && r.lab_level ? (diff >= 0 ? "+" + diff : diff) : "—"}</td>
+        <td><span class="badge ${cls}">${esc(r.result)}</span></td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderSubmissionsTable(rows) {
+    const tbody = document.getElementById("subsTbody");
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="4" class="empty">No student submissions indexed.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `<tr>
+      <td class="mono"><strong>${esc(r.student)}</strong></td>
+      <td>Week ${esc(r.week)}</td>
+      <td>${r.not_yet_taught ? `<span class="badge badge-warn">${esc(r.not_yet_taught)}</span>` : `<span class="muted">None</span>`}</td>
+      <td>${r.week_concepts_used ? `<span class="badge badge-ok">${esc(r.week_concepts_used)}</span>` : `<span class="muted">None</span>`}</td>
+    </tr>`).join("");
+  }
+
+  function renderRecap(md) {
+    const el = document.getElementById("recapBox");
+    if (!md) {
+      el.innerHTML = `<div class="empty">Run the verifier to generate a recap sheet.</div>`;
+      return;
+    }
+    const lines = md.split(/\r?\n/);
+    let html = "";
+    let inList = false;
+    const inline = s => esc(s).replace(/_([^_]+)_/g, "<em>$1</em>");
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) {
+        if (inList) { html += "</ul>"; inList = false; }
+        continue;
+      }
+      if (line.startsWith("# ")) {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += `<h1>${inline(line.slice(2))}</h1>`;
+      } else if (line.startsWith("## ")) {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += `<h2>${inline(line.slice(3))}</h2>`;
+      } else if (line.startsWith("- ")) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += `<li>${inline(line.slice(2))}</li>`;
+      } else {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += `<p>${inline(line)}</p>`;
+      }
+    }
+    if (inList) html += "</ul>";
+    el.innerHTML = html;
+  }
+
+  function renderSampleFiles() {
+    for (const bucket of ["lectures", "labs", "submissions"]) {
+      const el = document.getElementById(`sampleList-${bucket}`);
+      const files = state.sampleFiles[bucket] || [];
+      el.innerHTML = files.length
+        ? files.map(f => `<div class="file-chip"><span class="mono" title="${esc(f.path)}">${esc(f.path)}</span><span class="muted">${f.size} B</span></div>`).join("")
+        : `<div class="muted" style="font-size:12px">None</div>`;
+    }
+  }
+
+  function renderUploadLists() {
+    const lecNames = new Set(state.uploads.lectures.map(f => f.name.toLowerCase()));
+    const warnings = [];
+    for (const bucket of ["lectures", "labs", "submissions"]) {
+      const el = document.getElementById(`uploadList-${bucket}`);
+      const list = state.uploads[bucket];
+      el.innerHTML = list.map((f, idx) => {
+        const hints = [];
+        if (bucket === "lectures" && /\blab\b|lab\d+/i.test(f.name)) {
+          hints.push("Looks like a Lab file — usually belongs in box 2 (Labs).");
+          warnings.push(`'${f.name}' is in Lectures but looks like a lab file.`);
+        }
+        if (bucket === "submissions" && lecNames.has(f.name.toLowerCase())) {
+          hints.push("Same file is already in Lectures.");
+          warnings.push(`'${f.name}' was uploaded in both Lectures and Submissions.`);
+        }
+        if (!f.detected) {
+          hints.push("Week not found in filename — auto-set, change if needed.");
+        }
+        return `
+          <div>
+            <div class="file-chip" onclick="event.stopPropagation()">
+              <span class="mono" title="${esc(f.name)}">${esc(f.name)}</span>
+              <div class="file-chip-week">
+                <select aria-label="Week number" onchange="setUploadWeek('${bucket}', ${idx}, this.value)">
+                  ${weekOptionsHtml(f.week)}
+                </select>
+                <button type="button" aria-label="Remove" onclick="event.stopPropagation(); removeUpload('${bucket}', ${idx})">&times;</button>
+              </div>
+            </div>
+            ${hints.length ? `<div class="chip-hint">${esc(hints[0])}</div>` : ""}
+          </div>`;
+      }).join("");
+    }
+    if (warnings.length) {
+      showUploadStatus("Heads up: " + warnings[0], "warn");
+    } else if (state.uploads.lectures.length || state.uploads.labs.length) {
+      showUploadStatus("", "");
+    }
+  }
+
+  function setUploadWeek(bucket, idx, val) {
+    const n = parseInt(val, 10);
+    if (!Number.isNaN(n)) {
+      state.uploads[bucket][idx].week = n;
+      state.uploads[bucket][idx].detected = true;
+    }
+  }
+
+  function removeUpload(bucket, idx) {
+    state.uploads[bucket].splice(idx, 1);
+    renderUploadLists();
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result);
+        const comma = res.indexOf(",");
+        resolve(comma >= 0 ? res.slice(comma + 1) : res);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function addFiles(bucket, fileList) {
+    for (const f of fileList) {
+      const b64 = await fileToBase64(f);
+      const det = detectWeek(f.name);
+      state.uploads[bucket].push({
+        name: f.name,
+        content_b64: b64,
+        week: det.week,
+        detected: det.detected,
+      });
+    }
+    setMode("custom");
+    renderUploadLists();
+  }
+
+  function renderConfigEditor() {
+    document.getElementById("prereqInput").value = (state.config.prerequisites || []).join(", ");
+    const box = document.getElementById("conceptEditor");
+    const entries = Object.entries(state.config.concepts || {});
+    box.innerHTML = entries.map(([name, syns], i) => `
+      <div class="config-row" data-idx="${i}">
+        <input type="text" class="cfg-name" value="${esc(name)}" placeholder="concept name" />
+        <input type="text" class="cfg-syns" value="${esc((syns || []).join(", "))}" placeholder="synonyms (comma-separated)" />
+        <button class="btn btn-secondary btn-sm" type="button" onclick="this.parentElement.remove()">Remove</button>
+      </div>`).join("");
+  }
+
+  function readConfigFromEditor() {
+    const prerequisites = document.getElementById("prereqInput").value
+      .split(",").map(s => s.trim()).filter(Boolean);
+    const concepts = {};
+    document.querySelectorAll("#conceptEditor .config-row").forEach(row => {
+      const name = row.querySelector(".cfg-name").value.trim();
+      const syns = row.querySelector(".cfg-syns").value.split(",").map(s => s.trim()).filter(Boolean);
+      if (name) concepts[name] = syns;
+    });
+    return { prerequisites, concepts };
+  }
+
+  async function runVerifier(overrideMode) {
+    const mode = overrideMode || state.mode;
+    if (overrideMode) setMode(overrideMode);
+    const btn = document.getElementById("runBtn");
+    const cbtn = document.getElementById("runCustomBtn");
+    btn.disabled = true;
+    if (cbtn) cbtn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span><span>Running…</span>`;
+    hideBanner();
+    if (mode === "custom") {
+      showUploadStatus("Reading and verifying your uploaded files…", "info");
+    }
+    try {
+      if (mode === "custom") {
+        if (!state.uploads.lectures.length || !state.uploads.labs.length) {
+          throw new Error("Please upload at least 1 Lecture file (box 1) and 1 Lab file (box 2).");
+        }
+      }
+      const payload = {
+        mode,
+        config: readConfigFromEditor(),
+        save_outputs: true,
+      };
+      if (mode === "custom") {
+        payload.files = {
+          lectures: state.uploads.lectures.map(f => ({ name: f.name, content_b64: f.content_b64, week: f.week })),
+          labs: state.uploads.labs.map(f => ({ name: f.name, content_b64: f.content_b64, week: f.week })),
+          submissions: state.uploads.submissions.map(f => ({ name: f.name, content_b64: f.content_b64, week: f.week })),
+        };
+      }
+      const res = await fetch("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to run verifier.");
+      state.latest = data;
+      state.config = payload.config;
+      renderAll();
+      if (data.warnings && data.warnings.length) {
+        showBanner(data.warnings[0], "warn");
+        showUploadStatus(data.warnings[0], "warn");
+      } else {
+        const msg = `Verified ${data.summary.total_checks} concept checks (${data.summary.gaps} gap(s), ${data.summary.bloom_gaps} Bloom gap(s)). Reports saved to outputs/.`;
+        showBanner(msg, "success");
+        showUploadStatus(msg, "success");
+      }
+      if (mode === "custom") activateTab("overview");
+    } catch (err) {
+      showBanner(err.message, "error");
+      showUploadStatus(err.message, "error");
+      if (mode === "custom") activateTab("files");
+    } finally {
+      btn.disabled = false;
+      if (cbtn) cbtn.disabled = false;
+      btn.innerHTML = `<span>Run Verifier</span>`;
+    }
+  }
+
+  async function saveConfig() {
+    try {
+      const cfg = readConfigFromEditor();
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cfg),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save config.");
+      state.config = data.config;
+      renderConfigEditor();
+      showBanner("Saved config/course.json. Click Run Verifier to refresh reports.", "success");
+    } catch (err) {
+      showBanner(err.message, "error");
+    }
+  }
+
+  async function init() {
+    try {
+      const res = await fetch("/api/state");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load state.");
+      state.config = data.config;
+      state.sampleFiles = data.sample_files;
+      renderConfigEditor();
+      renderSampleFiles();
+      if (data.latest) {
+        state.latest = data.latest;
+        renderAll();
+      } else {
+        await runVerifier("sample");
+      }
+    } catch (err) {
+      showBanner(err.message, "error");
+    }
+  }
+
+  // Event listeners
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+  });
+  document.getElementById("modeSampleBtn").addEventListener("click", () => setMode("sample"));
+  document.getElementById("modeCustomBtn").addEventListener("click", () => setMode("custom"));
+  document.getElementById("runBtn").addEventListener("click", () => runVerifier());
+  document.getElementById("runCustomBtn").addEventListener("click", () => runVerifier("custom"));
+  document.getElementById("alignSearch").addEventListener("input", renderAlignmentTable);
+  document.getElementById("alignFilter").addEventListener("change", renderAlignmentTable);
+  document.getElementById("saveConfigBtn").addEventListener("click", saveConfig);
+
+  document.getElementById("addConceptBtn").addEventListener("click", () => {
+    const row = document.createElement("div");
+    row.className = "config-row";
+    row.innerHTML = `
+      <input type="text" class="cfg-name" placeholder="concept name" />
+      <input type="text" class="cfg-syns" placeholder="synonyms (comma-separated)" />
+      <button class="btn btn-secondary btn-sm" type="button" onclick="this.parentElement.remove()">Remove</button>`;
+    document.getElementById("conceptEditor").appendChild(row);
+    row.querySelector(".cfg-name").focus();
+  });
+
+  document.getElementById("clearUploadsBtn").addEventListener("click", () => {
+    state.uploads = { lectures: [], labs: [], submissions: [] };
+    renderUploadLists();
+  });
+
+  document.getElementById("copyRecapBtn").addEventListener("click", async () => {
+    const md = state.latest ? state.latest.recap_sheet : "";
+    if (!md) return;
+    try {
+      await navigator.clipboard.writeText(md);
+      showBanner("Recap sheet markdown copied to clipboard.", "info");
+    } catch {
+      showBanner("Could not copy automatically. Use Download .md instead.", "error");
+    }
+  });
+
+  document.querySelectorAll(".dropzone").forEach(zone => {
+    const bucket = zone.dataset.bucket;
+    const input = zone.querySelector('input[type="file"]');
+    zone.addEventListener("click", () => input.click());
+    input.addEventListener("change", e => {
+      if (e.target.files.length) addFiles(bucket, e.target.files);
+      input.value = "";
+    });
+    zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("drag"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
+    zone.addEventListener("drop", e => {
+      e.preventDefault();
+      zone.classList.remove("drag");
+      if (e.dataTransfer.files.length) addFiles(bucket, e.dataTransfer.files);
+    });
+  });
+
+  init();
+</script>
+</body>
+</html>

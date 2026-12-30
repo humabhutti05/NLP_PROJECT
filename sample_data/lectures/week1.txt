@@ -1,0 +1,3 @@
+Objective: Explain how text is split into tokens.
+Tokenization splits text into words or sentences. A tokenizer handles punctuation.
+Stemming will be discussed briefly next time.

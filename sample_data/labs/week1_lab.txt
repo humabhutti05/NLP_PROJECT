@@ -1,0 +1,2 @@
+Task: Implement tokenization in Python on the given text.
+Apply stemming to every token and print the words.

@@ -1,0 +1,2 @@
+Objective: Apply weighting to document vectors.
+TF-IDF gives rare words more weight. TF-IDF builds on word counts.
